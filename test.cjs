@@ -4,3 +4,7 @@ const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1])
 scripts.forEach(s=>new Function(s))
 const aggregate=new Function(scripts[0]+';return aggregate')()
 assert.deepEqual(aggregate("2024-01-01 2024-02-31 2024-01-01"),[["2024-01-01",2]])
+
+assert.deepEqual(aggregate("2024-02-29 2023-02-29 junk"),[["2024-02-29",1]])
+assert.deepEqual(aggregate(""),[])
+assert.deepEqual(aggregate("2025-01-02\n2024-12-31"),[["2024-12-31",1],["2025-01-02",1]])
