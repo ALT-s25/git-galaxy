@@ -8,11 +8,21 @@ p,code{color:#9bacc8}textarea,button{box-sizing:border-box;width:100%;padding:12
 button{background:#b9d7ff;color:#081020;font-weight:bold;cursor:pointer;margin-top:10px}
 canvas{width:100%;height:100%;min-width:0;min-height:0;touch-action:none;cursor:grab}
 @media(max-width:700px){main{display:flex;flex-direction:column}aside{padding:14px}textarea{height:55px}canvas{min-height:340px}}
+
+body{background:radial-gradient(ellipse at 64% 48%,#182442 0,#070c19 60%)}
+aside{background:#0c1425ed;overflow:auto;padding:30px}
+h1{font-size:30px;margin:0 0 25px;color:#f3f6ff}
+h1:before{content:'✦';color:#9bc5ff;margin-right:10px}
+code{display:block;color:#c8e3ff;background:#16263c;padding:10px;margin-bottom:12px;font-size:14px}
+small,summary{color:#a3badd;font-size:13px}summary{cursor:pointer}
+details{margin-top:20px}button:hover{background:white}
+#hover{font-weight:500;font-size:14px;color:#ffcf94}
+@media(max-width:700px){aside{flex-shrink:0;padding:15px}h1{margin:0}p{margin:6px 0}}
 </style>
-<main><aside><h1>GitGalaxy</h1><p>在项目目录执行下方命令，把输出粘贴到这里。</p>
+<main><aside><h1>GitGalaxy</h1><p>打开有提交记录的 Git 项目，在终端运行下面的命令，再把日期粘贴到输入框。</p>
 <code>git log --format=%as</code>
 <textarea rows="7" id="dates" aria-label="提交日期" placeholder="2026-03-01"></textarea>
-<button id="show">生成星系</button><p id="info"></p><strong id="hover">拖动旋转 · 悬停查看日期</strong></aside>
+<button id="show">生成星系</button><p id="info"></p><strong id="hover">拖动旋转 · 悬停查看日期</strong><details><summary>怎样读图？没有 Git 怎么试？</summary><p>每颗星是一天，从内向外按日期排列。提交越多星越大，橙色表示当天至少提交 4 次。位置仅用于展示。</p><button id="example">填入一周示例</button></details></aside>
 <canvas id="sky"></canvas></main>
 <script>
 function aggregate(text){
@@ -41,6 +51,11 @@ function build(text,label){
 }
 function draw(){
   const w=sky.width=sky.clientWidth,h=sky.height=sky.clientHeight
+  for(let i=1;i<720;i++){
+    ctx.globalAlpha=.15+.25*Math.abs(Math.sin(i))
+    ctx.fillStyle='#b3ccff'
+    ctx.fillRect(w*((i*.61803)%1),h*((i*.73205)%1),1,1)
+  }
   points=stars.map(s=>{
     const z=s.x*Math.sin(angle)+s.z*Math.cos(angle)
     const depth=z*Math.cos(tilt)-s.y*Math.sin(tilt)
@@ -50,7 +65,7 @@ function draw(){
   for(const s of points){
     ctx.fillStyle=s.n>3?'#ffca84':'#a4ceff'
     ctx.globalAlpha=.77-.22*s.depth
-    ctx.beginPath()
+    ctx.shadowBlur=s.n>3?16:6;ctx.shadowColor=ctx.fillStyle;ctx.beginPath()
     ctx.arc(s.u,s.v,1+Math.log2(1+s.n),0,2*Math.PI)
     ctx.fill()
   }
@@ -68,6 +83,10 @@ sky.onpointermove=e=>{
   $('hover').textContent=s?s.day+' · '+s.n+' 次提交':'拖动旋转 · 悬停查看日期'
 }
 $('show').onclick=()=>build($('dates').value,'本地数据')
+$('example').onclick=()=>{
+  $('dates').value=Array.from({length:21},(_,i)=>'2026-01-0'+(1+i%7)).join('\n')
+  build($('dates').value,'一周示例')
+}
 new ResizeObserver(draw).observe(sky)
 build(Array.from({length:600},(_,i)=>(new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10)+' ').repeat(i%11===0?5:1)).join(' '),'演示数据')
 </script></html>
