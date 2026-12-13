@@ -1,0 +1,6 @@
+const assert=require('node:assert/strict')
+const html=require('node:fs').readFileSync(__dirname+'/index.html','utf8')
+const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1])
+scripts.forEach(s=>new Function(s))
+const aggregate=new Function(scripts[0]+';return aggregate')()
+assert.deepEqual(aggregate("2024-01-01 2024-02-31 2024-01-01"),[["2024-01-01",2]])

@@ -1,0 +1,73 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GitGalaxy</title>
+<style>
+body{margin:0;background:#080d18;color:#eef3ff;font:15px/1.7 system-ui}
+main{display:grid;grid-template-columns:320px 1fr;height:100vh}
+aside{padding:32px;border-right:1px solid #253149}h1{letter-spacing:-1px}
+p,code{color:#9bacc8}textarea,button{box-sizing:border-box;width:100%;padding:12px;border:1px solid #36445b;border-radius:7px;background:#111a2b;color:white}
+button{background:#b9d7ff;color:#081020;font-weight:bold;cursor:pointer;margin-top:10px}
+canvas{width:100%;height:100%;min-width:0;min-height:0;touch-action:none;cursor:grab}
+@media(max-width:700px){main{display:flex;flex-direction:column}aside{padding:14px}textarea{height:55px}canvas{min-height:340px}}
+</style>
+<main><aside><h1>GitGalaxy</h1><p>在项目目录执行下方命令，把输出粘贴到这里。</p>
+<code>git log --format=%as</code>
+<textarea rows="7" id="dates" aria-label="提交日期" placeholder="2026-03-01"></textarea>
+<button id="show">生成星系</button><p id="info"></p><strong id="hover">拖动旋转 · 悬停查看日期</strong></aside>
+<canvas id="sky"></canvas></main>
+<script>
+function aggregate(text){
+  const counts=new Map()
+  for(const day of text.trim().split(/\s+/)){
+    if(!/^\d{4}-\d\d-\d\d$/.test(day)||isNaN(Date.parse(day))) continue
+    if(new Date(day).toISOString().slice(0,10)!==day) continue
+    counts.set(day,(counts.get(day)||0)+1)
+  }
+  return [...counts].sort()
+}
+</script>
+<script>
+const $=id=>document.getElementById(id)
+const sky=$('sky'), ctx=sky.getContext('2d')
+let stars=[], points=[], angle=0, tilt=.65, drag
+function build(text,label){
+  const days=aggregate(text)
+  if(!days.length){$('info').textContent='没有有效日期，保留原图';return}
+  $('info').textContent=label+' · '+days.length+' 天 · '+days.reduce((s,d)=>s+d[1],0)+' 次提交'
+  stars=days.map(([day,n],i)=>{
+    const r=Math.sqrt((i+.5)/days.length), a=r*7+i%4*Math.PI/2+.21*Math.sin(i*31)
+    return {day,n,x:r*Math.cos(a),z:r*Math.sin(a),y:.09*Math.sin(i*7)}
+  })
+  draw()
+}
+function draw(){
+  const w=sky.width=sky.clientWidth,h=sky.height=sky.clientHeight
+  points=stars.map(s=>{
+    const z=s.x*Math.sin(angle)+s.z*Math.cos(angle)
+    const depth=z*Math.cos(tilt)-s.y*Math.sin(tilt)
+    const k=.41*Math.min(w,h)/(1+depth*.28)
+    return {...s,depth,u:w/2+k*(s.x*Math.cos(angle)-s.z*Math.sin(angle)),v:h/2+k*(z*Math.sin(tilt)+s.y*Math.cos(tilt))}
+  }).sort((a,b)=>b.depth-a.depth)
+  for(const s of points){
+    ctx.fillStyle=s.n>3?'#ffca84':'#a4ceff'
+    ctx.globalAlpha=.77-.22*s.depth
+    ctx.beginPath()
+    ctx.arc(s.u,s.v,1+Math.log2(1+s.n),0,2*Math.PI)
+    ctx.fill()
+  }
+}
+sky.onpointerdown=e=>{sky.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]}
+sky.onlostpointercapture=()=>drag=null
+sky.onpointermove=e=>{
+  if(drag){
+    angle+=(e.clientX-drag[0])/120
+    tilt+=(e.clientY-drag[1])/120
+    drag=[e.clientX,e.clientY]
+    draw()
+  }
+  const s=points.find(p=>Math.hypot(p.u-e.offsetX,p.v-e.offsetY)<9)
+  $('hover').textContent=s?s.day+' · '+s.n+' 次提交':'拖动旋转 · 悬停查看日期'
+}
+$('show').onclick=()=>build($('dates').value,'本地数据')
+new ResizeObserver(draw).observe(sky)
+build(Array.from({length:600},(_,i)=>(new Date(Date.UTC(2024,0,i+1)).toISOString().slice(0,10)+' ').repeat(i%11===0?5:1)).join(' '),'演示数据')
+</script></html>
