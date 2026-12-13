@@ -1,5 +1,7 @@
 # GitGalaxy
 
+[打开源码实验课](LESSON.md)
+
 把 Git 提交日期变成可旋转的三维星系。每颗星代表一天，大小表示提交次数。使用 Canvas 和透视投影，本地解析。
 
 **[直接打开网页版](https://alt-s25.github.io/git-galaxy/)** · 下载解压后也可以双击 index.html。
